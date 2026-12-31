@@ -1183,7 +1183,7 @@
               const pid = 'p_' + Math.random().toString(36).slice(2, 7);
               app.clientConns[pid] = conn;
               conn._pid = pid;
-              app.lobbyPlayers.push({ id: pid, name: (msg.name || 'Player').slice(0, 14), isHost: false, isBot: false });
+              app.lobbyPlayers.push({ id: pid, name: (msg.name || nextDefaultName()).slice(0, 14), isHost: false, isBot: false });
               conn.send({ type: 'WELCOME', playerId: pid, roomCode: app.roomCode, players: app.lobbyPlayers });
               broadcastLobby();
               render();
@@ -1218,7 +1218,7 @@
       const code = (codeInput || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 4) { showToast(t('joinPlaceholder')); return; }
       if (typeof Peer === 'undefined') { showToast(t('connFailed')); return; }
-      const name = getPlayerName();
+      const name = (app.playerName || '').trim();
       cleanupPeer();
       app.mode = 'client';
       app.roomCode = code;
@@ -1265,6 +1265,15 @@
       Object.values(app.clientConns).forEach(c => { try { c.close(); } catch (e) {} });
       try { if (app.peer) app.peer.destroy(); } catch (e) {}
       app.peer = null; app.hostConn = null; app.clientConns = {}; app.statusMsg = '';
+    }
+
+    // 房主為沒有暱稱的加入者選一個未用過的預設名稱。
+    function nextDefaultName() {
+      const prefix = app.lang === 'tc' ? '玩家 ' : 'Player ';
+      const used = app.lobbyPlayers.map(p => p.name);
+      let n = 2;
+      while (used.includes(prefix + n)) n++;
+      return prefix + n;
     }
 
     function getPlayerName() {
